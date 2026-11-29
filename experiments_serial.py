@@ -116,3 +116,66 @@ if 'run_test' in locals() and run_test == 111:
                                                 decoupled_wd=val_decoupled_wd)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+
+#Exp121 RESNET34/CIFAR10 with lookahead off
+if 'run_test' in locals() and run_test == 121:
+    la_alpha, val_linearity_coeff, val_sigma_coeff = 1.0, 0.1, 0.08
+
+    job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
+    logging.basicConfig(filename=f"logs/exp121_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
+
+    meta = MetaData(output_dim=10, device=device)
+    train_dl, test_dl = load_data('CIFAR10', manual_seed = manual_seed)
+    model = load_resnet('R34D10', net_num = manual_seed).to(device)
+
+    print(f"Experiment_121 RESNET34/CIFAR10/{EPOCHS_PER_EXPERIMENT} epochs №{job_nr_str} with manual_seed={manual_seed} "+
+          f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+    for curr_exp in all_exp:
+        if mask_exp & curr_exp > 0:
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
+                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
+                                                decoupled_wd=val_decoupled_wd)
+            run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
+    print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+
+#Exp131 RESNET34/CIFAR100 with lookahead off
+if 'run_test' in locals() and run_test == 131:
+    la_alpha, val_linearity_coeff, val_sigma_coeff = 1.0, 0.1, 0.08
+
+    job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
+    logging.basicConfig(filename=f"logs/exp131_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
+
+    meta = MetaData(output_dim=100, device=device)
+    train_dl, test_dl = load_data('CIFAR100', manual_seed = manual_seed)
+    model = load_resnet('R34D100', net_num = manual_seed).to(device)
+
+    print(f"Experiment_131 RESNET34/CIFAR100/{EPOCHS_PER_EXPERIMENT} epochs №{job_nr_str} with manual_seed={manual_seed} "+
+          f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+    for curr_exp in all_exp:
+        if mask_exp & curr_exp > 0:
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
+                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
+                                                decoupled_wd=val_decoupled_wd)
+            run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
+    print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+
+#Exp141 RESNET18/SVHN with lookahead on
+if 'run_test' in locals() and run_test == 141:
+    la_alpha = 1.0
+
+    job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
+    logging.basicConfig(filename=f"logs/exp141_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
+
+    meta = MetaData(output_dim=10, device=device)
+    train_dl, test_dl = load_data('SVHN', manual_seed = manual_seed)
+    model = load_resnet('R18D10', net_num = manual_seed).to(device)
+
+    print(f"Experiment_141 RESNET18/SVHN/{EPOCHS_PER_EXPERIMENT} epochs №{job_nr_str} with manual_seed={manual_seed} "+
+          f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+    for curr_exp in all_exp:
+        if mask_exp & curr_exp > 0:
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
+                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
+                                                decoupled_wd=val_decoupled_wd)
+            run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
+    print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
