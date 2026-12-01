@@ -1,6 +1,6 @@
 from torch import optim
 
-from optim.optimiser_netline_v3 import NetLine
+from optim.optimiser_netline_v3_1 import NetLine
 from optim.optimiser_dz_v3 import NetDz
 from optim.scheduler_netline import CosineAnnealingNetLine
 from optim.optimizer_pack1 import Lookahead
