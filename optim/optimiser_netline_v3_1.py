@@ -76,6 +76,7 @@ class NetLine(NetOptimizer):
     def _batch_step(self, images, labels, logitsG, eta_target, fixed_step):
         """Perform a single optimization step.
         """
+        meta = self.meta
 
         logits0 = logitsG
         #uncomment to check
@@ -87,21 +88,23 @@ class NetLine(NetOptimizer):
 
         #Large step eta calculation
         eta1 = self.param_groups[0]["lr1"]
-        pp = F.one_hot(labels, self.meta.output_dim)
+        pp = F.one_hot(labels, meta.output_dim)
         qq0 = F.log_softmax(logits0, dim=1)
         logits1 = self.model.forward(images)
         qq1 = F.log_softmax(logits1, dim=1)
         delta_pq, delta_q1q = pp-torch.exp(qq0), self.subfromlogs(qq1, qq0) #qq1-qq0
-        norm_qq1 = norm(delta_q1q, ord='fro')
+        norm_q1q = norm(delta_q1q, ord='fro')
 
         pt_pq_scalar = torch.sum(delta_pq*delta_q1q, dim=1)
         pt_pq_norm = torch.sum(delta_pq*delta_pq, dim=1) ** .5
         pt_q1q_norm = torch.sum(delta_q1q*delta_q1q, dim=1) ** .5
         pt_cos = pt_pq_scalar/(pt_pq_norm*pt_q1q_norm + self.beta_min)
-        pt_mask = torch.where(pt_cos > 0.25, 1.0, 0.0)
-        eta2_raw_nl = torch.sum(pt_mask*pt_pq_norm*pt_q1q_norm*pt_cos)*eta1/(norm_qq1**2 + self.beta_min)
+        pt_mask = torch.where(pt_cos > 1.0/math.sqrt(meta.output_dim), 1.0, 0.0)
+        eta2_orig_pre = torch.sum(pt_mask*pt_pq_norm*pt_q1q_norm*pt_cos)*eta1/(norm_q1q**2 + self.beta_min)
+        '''
+        eta2_orig_pre = eta1*torch.sum(delta_pq*delta_q1q)/(norm_q1q**2 + self.beta_min)
+        '''
 
-        eta2_orig_pre = eta2_raw_nl
         eta2_orig, eta2_orig_avg = self._calc_eta_averaging(eta2_orig_pre)
         self.alpha_nomomentum = eta_target/(eta2_orig_avg*self.alpha_momentum)
         alpha_full = self.alpha_nomomentum*self.alpha_momentum
