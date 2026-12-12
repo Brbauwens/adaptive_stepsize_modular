@@ -7,7 +7,7 @@ import math
 import logging
 
 from optim.utils import MetaData
-from optim.optimiser import NetOptimizer, NETLINE_TEMPERATURE
+from optim.optimiser import NetOptimizer
 
 
 #TODO: support multi param_groups in model
@@ -99,7 +99,7 @@ class NetLine(NetOptimizer):
         pt_pq_norm = torch.sum(delta_pq*delta_pq, dim=1) ** .5
         pt_q1q_norm = torch.sum(delta_q1q*delta_q1q, dim=1) ** .5
         pt_cos = pt_pq_scalar/(pt_pq_norm*pt_q1q_norm + self.beta_min)
-        pt_mask = torch.where(pt_cos > 1.0/math.sqrt(meta.output_dim), 1.0, 0.0)
+        pt_mask = torch.where(pt_cos > 1.0/math.sqrt(meta.output_dim-1), 1.0, 0.0)
         eta2_orig_pre = torch.sum(pt_mask*pt_pq_norm*pt_q1q_norm*pt_cos)*eta1/(norm_q1q**2 + self.beta_min)
         '''
         eta2_orig_pre = eta1*torch.sum(delta_pq*delta_q1q)/(norm_q1q**2 + self.beta_min)

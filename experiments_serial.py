@@ -139,7 +139,7 @@ if 'run_test' in locals() and run_test == 120:
 
 #Exp121 RESNET34/CIFAR10 with lookahead off
 if 'run_test' in locals() and run_test == 121:
-    la_alpha, val_linearity_coeff, val_sigma_coeff = 1.0, 0.1, 0.08
+    la_alpha = 1.0
 
     job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
     logging.basicConfig(filename=f"logs/exp121_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
@@ -181,7 +181,7 @@ if 'run_test' in locals() and run_test == 130:
 
 #Exp131 RESNET34/CIFAR100 with lookahead off
 if 'run_test' in locals() and run_test == 131:
-    la_alpha, val_linearity_coeff, val_sigma_coeff = 1.0, 0.1, 0.08
+    la_alpha = 1.0
 
     job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
     logging.basicConfig(filename=f"logs/exp131_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
@@ -213,6 +213,28 @@ if 'run_test' in locals() and run_test == 141:
 
     print(f"Experiment_141 RESNET18/SVHN/{EPOCHS_PER_EXPERIMENT} epochs №{job_nr_str} with manual_seed={manual_seed} "+
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+    for curr_exp in all_exp:
+        if mask_exp & curr_exp > 0:
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
+                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
+                                                decoupled_wd=val_decoupled_wd)
+            run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
+    print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+
+#Exp151 RESNET18/TinyImageNet with lookahead off
+if 'run_test' in locals() and run_test == 151:
+    la_alpha = 1.0
+
+    job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
+    logging.basicConfig(filename=f"logs/exp151_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
+
+    meta = MetaData(output_dim=200, device=device)
+    train_dl, test_dl = load_ImageNetTiny(manual_seed = manual_seed)
+    model = load_resnet('R18D200', net_num = manual_seed).to(device)
+
+    print(f"Experiment_151 RESNET18/TinyImageNet/{EPOCHS_PER_EXPERIMENT} epochs №{job_nr_str} with manual_seed={manual_seed} "+
+          f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
             exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
