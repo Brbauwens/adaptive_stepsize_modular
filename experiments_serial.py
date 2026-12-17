@@ -5,9 +5,10 @@ from datetime import datetime
 from tools.load_data import get_device, load_data
 from experiment import run_experiments
 from optim.utils import MetaData
-from tools.load_imagenet_parquet import load_ImageNet100, load_ImageNetTiny
+from tools.load_imagenet_parquet import load_ImageNetTiny
 from tools.util_experiments import initialise_experiments_by_mask, load_resnet, get_extra_params,\
     mask_netline, mask_dz, mask_lookahead, mask_leap, mask_sgd
+from tools.param_set import ParamSet
 from tools.util_optimisers import clone_resnet18v2, clone_resnet34v2
 
 device = get_device()
@@ -24,7 +25,7 @@ if __name__ == '__main__' and Path(sys.argv[0]).stem not in {"ipython", "ipython
 if 'run_test' in locals():
     os.makedirs(".data_experiments", exist_ok=True)
     os.makedirs("logs", exist_ok=True)
-
+'''
 lr1 = 5e-5
 lr_max = 0.02
 val_linearity_coeff = 0.1 #0.2 #0.05
@@ -33,7 +34,29 @@ val_weight_decay = 5e-3
 val_sigma_coeff = 0.08 #0.16 #0.04
 la_steps=5
 la_alpha=0.8
-val_decoupled_wd=False
+'''
+
+param_set = ParamSet()
+#Default and short experiments
+param_set.add_set(\
+    ParamSet.default_key,\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.02, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 5e-3, sigma_coeff = 0.08, la_steps=5, la_alpha=1.0)\
+)
+#100-epoch experiments with lookahead=on
+param_set.add_set(\
+    ParamSet.key(exps=[101, 111, 121, 131], epochs=[100], opts=[mask_lookahead]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.02, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-3, sigma_coeff = 0.08, la_steps=5, la_alpha=0.8)\
+)
+#200-epoch experiments with lookahead=off
+param_set.add_set(\
+    ParamSet.key(exps=[101, 111, 121, 131], epochs=[200], opts=[mask_netline, mask_dz, mask_leap, mask_sgd]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
+)
+#200-epoch experiments with lookahead=on
+param_set.add_set(\
+    ParamSet.key(exps=[101, 111, 121, 131], epochs=[200], opts=[mask_lookahead]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0.08, la_steps=5, la_alpha=0.8)\
+)
 
 #Exp100 RESNET18/CIFAR10 with lookahead on
 if 'run_test' in locals() and run_test == 100:
@@ -49,9 +72,7 @@ if 'run_test' in locals() and run_test == 100:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 100, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -70,9 +91,7 @@ if 'run_test' in locals() and run_test == 101:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 101, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -90,9 +109,7 @@ if 'run_test' in locals() and run_test == 110:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 110, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -111,9 +128,7 @@ if 'run_test' in locals() and run_test == 111:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 111, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -131,15 +146,12 @@ if 'run_test' in locals() and run_test == 120:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 120, curr_exp, fn_clone = clone_resnet34v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
 #Exp121 RESNET34/CIFAR10 with lookahead off
 if 'run_test' in locals() and run_test == 121:
-    la_alpha = 1.0
 
     job_nr_str, EPOCHS_PER_EXPERIMENT, mask_exp, manual_seed = get_extra_params(sys.argv)
     logging.basicConfig(filename=f"logs/exp121_{job_nr_str}.log", level=logging.INFO, format="%(levelname)s: %(asctime)s %(message)s")
@@ -152,9 +164,7 @@ if 'run_test' in locals() and run_test == 121:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 121, curr_exp, fn_clone = clone_resnet34v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -173,9 +183,7 @@ if 'run_test' in locals() and run_test == 130:
 
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 130, curr_exp, fn_clone = clone_resnet34v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -194,9 +202,7 @@ if 'run_test' in locals() and run_test == 131:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet34v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 131, curr_exp, fn_clone = clone_resnet34v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -215,9 +221,7 @@ if 'run_test' in locals() and run_test == 141:
           f"started at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 141, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
@@ -237,8 +241,6 @@ if 'run_test' in locals() and run_test == 151:
 
     for curr_exp in all_exp:
         if mask_exp & curr_exp > 0:
-            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, lr1, lr_max, val_momentum, val_weight_decay,\
-                                                val_linearity_coeff, la_alpha, val_sigma_coeff, curr_exp, fn_clone = clone_resnet18v2,\
-                                                decoupled_wd=val_decoupled_wd)
+            exps = initialise_experiments_by_mask(model, meta, EPOCHS_PER_EXPERIMENT, param_set, 151, curr_exp, fn_clone = clone_resnet18v2)
             run_experiments(train_dl, test_dl, exps, num_epochs=EPOCHS_PER_EXPERIMENT)
     print(f"Experiment {job_nr_str} finished at {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")

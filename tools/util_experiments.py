@@ -1,4 +1,5 @@
 import torch
+from tools.param_set import ParamSet
 from nets.cnn import _make_resnet18v2, _make_resnet34v2
 from experiment import ExperimentScheduler as ExperimentWithScheduler
 from tools.util_optimisers import initialise_netline, initialise_dz, initialise_lookahead, initialise_leap, initialise_sgd
@@ -51,6 +52,42 @@ def initialise_experiments_by_mask(model, meta, epochs_per_experiment, lr1, lr_m
                                                 weight_decay, sigma_coeff, la_alpha=la_alpha))
     if mask_exp & mask_sgd > 0:
         exps.append(initialise_sgd_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum, weight_decay))
+
+    return exps
+
+def initialise_experiments_by_mask(model, meta, epochs_per_experiment, param_set: ParamSet, exp_num, mask_exp, fn_clone, decoupled_wd = False):
+    def get_weight_decay(weight_decay, momentum, decoupled_wd):
+        return weight_decay if decoupled_wd == False else weight_decay/(1-momentum)
+    
+    exps = []
+    if mask_exp & mask_netline > 0:
+        lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
+            param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_netline)
+        exps.append(initialise_netline_experiment(model, meta, epochs_per_experiment, lr1, lr_max, momentum,\
+                                            weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd),\
+                                            linearity_coeff=linearity_coeff, la_alpha=la_alpha, decoupled_wd=decoupled_wd))
+    if mask_exp & mask_dz > 0:
+        lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
+            param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_dz)
+        exps.append(initialise_dz_experiment(fn_clone(model, meta), meta, epochs_per_experiment, lr1, lr_max, momentum,\
+                                              weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd),\
+                                              linearity_coeff=linearity_coeff, la_alpha=la_alpha, decoupled_wd=decoupled_wd))
+    if mask_exp & mask_lookahead > 0:
+        lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
+            param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_lookahead)
+        exps.append(initialise_lookahead_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum,\
+                                                    weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd)))
+    if mask_exp & mask_leap > 0:
+        lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
+            param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_leap)
+        exps.append(initialise_leap_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum,\
+                                               weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd),\
+                                               sigma_coeff= sigma_coeff, la_alpha=la_alpha))
+    if mask_exp & mask_sgd > 0:
+        lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
+            param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_sgd)
+        exps.append(initialise_sgd_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum,\
+                                              weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd)))
 
     return exps
 
