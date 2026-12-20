@@ -75,7 +75,7 @@ def initialise_experiments_by_mask(model, meta, epochs_per_experiment, param_set
     if mask_exp & mask_lookahead > 0:
         lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
             param_set.get_set(exp = exp_num, epochs=epochs_per_experiment, opt=mask_lookahead)
-        exps.append(initialise_lookahead_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum,\
+        exps.append(initialise_lookahead_experiment(fn_clone(model, meta), epochs_per_experiment, lr_max, momentum, la_alpha=la_alpha,\
                                                     weight_decay = get_weight_decay(weight_decay, momentum, decoupled_wd)))
     if mask_exp & mask_leap > 0:
         lr1, lr_max, linearity_coeff, momentum, weight_decay, sigma_coeff, _, la_alpha =\
