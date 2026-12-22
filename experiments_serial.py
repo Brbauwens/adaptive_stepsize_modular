@@ -25,16 +25,6 @@ if __name__ == '__main__' and Path(sys.argv[0]).stem not in {"ipython", "ipython
 if 'run_test' in locals():
     os.makedirs(".data_experiments", exist_ok=True)
     os.makedirs("logs", exist_ok=True)
-'''
-lr1 = 5e-5
-lr_max = 0.02
-val_linearity_coeff = 0.1 #0.2 #0.05
-val_momentum = 0.9
-val_weight_decay = 5e-3
-val_sigma_coeff = 0.08 #0.16 #0.04
-la_steps=5
-la_alpha=0.8
-'''
 
 param_set = ParamSet()
 #Default and short experiments
@@ -42,6 +32,7 @@ param_set.add_set(\
     ParamSet.default_key,\
     ParamSet.params(lr1 = 5e-5, lr_max = 0.02, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 5e-3, sigma_coeff = 0.08, la_steps=5, la_alpha=1.0)\
 )
+
 #100/200-epoch netline experiments with lookahead=off
 param_set.add_set(\
     ParamSet.key(exps=[101, 111, 121, 131], epochs=[100, 200], opts=[mask_netline, mask_dz]),\
@@ -55,7 +46,23 @@ param_set.add_set(\
 #100/200-epoch non-netline experiments with lookahead=on
 param_set.add_set(\
     ParamSet.key(exps=[101, 111, 121, 131], epochs=[100, 200], opts=[mask_lookahead]),\
-    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0., la_steps=5, la_alpha=0.8)\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0.8, la_steps=5, la_alpha=0.8)\
+)
+
+#50-epoch netline tinyImageNet with lookahead=off
+param_set.add_set(\
+    ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_netline, mask_dz]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.05, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 1e-3, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
+)
+#50-epoch non-netline tinyImageNet with lookahead=off
+param_set.add_set(\
+    ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_leap, mask_sgd]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=0., la_alpha=1.0)\
+)
+#50-epoch non-netline tinyImageNet with lookahead=on
+param_set.add_set(\
+    ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_lookahead]),\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=5, la_alpha=0.8)\
 )
 
 #Exp100 RESNET18/CIFAR10 with lookahead on
