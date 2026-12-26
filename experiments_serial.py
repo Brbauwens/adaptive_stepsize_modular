@@ -35,24 +35,24 @@ param_set.add_set(\
 
 #100/200-epoch netline experiments with lookahead=off
 param_set.add_set(\
-    ParamSet.key(exps=[101, 111, 121, 131], epochs=[100, 200], opts=[mask_netline, mask_dz]),\
+    ParamSet.key(exps=[101, 111, 121, 131, 141], epochs=[100, 200], opts=[mask_netline, mask_dz]),\
     ParamSet.params(lr1 = 5e-5, lr_max = 0.05, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 1e-3, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
 )
 #100/200-epoch non-netline experiments with lookahead=off
 param_set.add_set(\
-    ParamSet.key(exps=[101, 111, 121, 131], epochs=[100, 200], opts=[mask_leap, mask_sgd]),\
+    ParamSet.key(exps=[101, 111, 121, 131, 141], epochs=[100, 200], opts=[mask_leap, mask_sgd]),\
     ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0.8, la_steps=0., la_alpha=1.0)\
 )
 #100/200-epoch non-netline experiments with lookahead=on
 param_set.add_set(\
-    ParamSet.key(exps=[101, 111, 121, 131], epochs=[100, 200], opts=[mask_lookahead]),\
+    ParamSet.key(exps=[101, 111, 121, 131, 141], epochs=[100, 200], opts=[mask_lookahead]),\
     ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 5e-4, sigma_coeff = 0.8, la_steps=5, la_alpha=0.8)\
 )
 
 #50-epoch netline tinyImageNet with lookahead=off
 param_set.add_set(\
     ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_netline, mask_dz]),\
-    ParamSet.params(lr1 = 5e-5, lr_max = 0.05, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 1e-3, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.05, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
 )
 #50-epoch non-netline tinyImageNet with lookahead=off
 param_set.add_set(\

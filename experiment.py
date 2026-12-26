@@ -44,7 +44,7 @@ def run_experiments(train_dl, test_dl, experiments, num_epochs=2, verbose=True):
             tn.train_loop_init()
 
         for images, labels in train_dl:
-            images, labels = images.to(device), labels.to(device)
+            images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
             for tn in trainers:
                 tn.train_step(images, labels)
 

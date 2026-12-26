@@ -56,9 +56,10 @@ class Trainer:
         self.model.eval()
         score = Score()
         with torch.no_grad():
-            for x, y in test_dl:
-                y_pred = self.model(x.to(device))
-                score.update(y_pred, y.to(device))
+            for images, labels in test_dl:
+                images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+                y_pred = self.model(images)
+                score.update(y_pred, labels)
         return score.loss_and_error()
 
     def _compute_grad_loss(self, x, y, score):
