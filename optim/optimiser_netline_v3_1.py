@@ -65,13 +65,6 @@ class NetLine(NetOptimizer):
 
         self.init_vars()
 
-    def subfromlogs(self, la1, la2):
-        """Computes arg1-arg2 from ln(arg1) and ln(arg2): ln(arg1-arg2) = ln(arg1) + ln(1 - exp(ln(arg2)-ln(arg1)))."""
-        #mindiff = la1 - la2
-        la_max, la_min, la_sign = torch.maximum(la1, la2), torch.minimum(la1, la2), torch.sign(la1 - la2)
-        logdiffabs = la_max + torch.log(-torch.expm1(la_min-la_max))
-        return torch.exp(logdiffabs) * la_sign
-
     @torch.no_grad()
     def _batch_step(self, images, labels, logitsG, eta_target, fixed_step):
         """Perform a single optimization step.

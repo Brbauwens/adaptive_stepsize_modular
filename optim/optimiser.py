@@ -285,3 +285,10 @@ class NetOptimizer(optim.Optimizer, metaclass=abc.ABCMeta):
                     # update momentum_buffers in state
                     stat = self.state[param]
                     stat["momentum_buffer"] = buf
+
+    def subfromlogs(self, la1, la2):
+        """Computes arg1-arg2 from ln(arg1) and ln(arg2): ln(arg1-arg2) = ln(arg1) + ln(1 - exp(ln(arg2)-ln(arg1)))."""
+        #mindiff = la1 - la2
+        la_max, la_min, la_sign = torch.maximum(la1, la2), torch.minimum(la1, la2), torch.sign(la1 - la2)
+        logdiffabs = la_max + torch.log(-torch.expm1(la_min-la_max))
+        return torch.exp(logdiffabs) * la_sign
