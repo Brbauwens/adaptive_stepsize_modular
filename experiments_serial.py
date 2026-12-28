@@ -52,17 +52,17 @@ param_set.add_set(\
 #50-epoch netline tinyImageNet with lookahead=off
 param_set.add_set(\
     ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_netline, mask_dz]),\
-    ParamSet.params(lr1 = 5e-5, lr_max = 0.05, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.025, linearity_coeff = 0.1, momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0., la_steps=0., la_alpha=1.0)\
 )
 #50-epoch non-netline tinyImageNet with lookahead=off
 param_set.add_set(\
     ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_leap, mask_sgd]),\
-    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=0., la_alpha=1.0)\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.025, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=0., la_alpha=1.0)\
 )
 #50-epoch non-netline tinyImageNet with lookahead=on
 param_set.add_set(\
     ParamSet.key(exps=[151], epochs=[50, 75, 100], opts=[mask_lookahead]),\
-    ParamSet.params(lr1 = 5e-5, lr_max = 0.1, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=5, la_alpha=0.8)\
+    ParamSet.params(lr1 = 5e-5, lr_max = 0.025, linearity_coeff = 0., momentum = 0.9, weight_decay = 2e-4, sigma_coeff = 0.8, la_steps=5, la_alpha=0.8)\
 )
 
 #Exp100 RESNET18/CIFAR10 with lookahead on
