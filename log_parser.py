@@ -3,7 +3,7 @@
 This module analyses the experiment logs and returns summary statistics.
 
 Usage example:
-    python log_parser_v2.py "directory_with_logs"
+    python log_parser.py "directory_with_logs"
 
 All logs are expected to be in "directory_with_logs". To customise log processing, filter.properties can be placed into the dir.
 Example of the file:
@@ -33,11 +33,12 @@ def merge_dicts(dict_aggr, dict_src):
 
 class FileStat:
     PATTERN_HEADER = r".* manual_seed=([\d.]+) started .*"
-    PATTERN_LINE = r"experiment ([\w-]+) .*? time .*?([\d.]+) .*? test_error : .*?([\d.]+) %"
+    PATTERN_LINE = r"experiment ([\w-]+) .*? time .*?([\d.]+) .*? test_loss : .*?([\d.]+) .*? test_error : .*?([\d.]+) %"
 
     def __init__(self, file_name, exp_filter = ".*"):
         self.file_name = file_name
         self.exp_filter = exp_filter
+        self.test_loss_dict = {}
         self.test_error_dict = {}
         self.train_time_dict = {}
         self.manual_seed = -1
@@ -50,8 +51,9 @@ class FileStat:
         else:
             match_line = re.search(self.PATTERN_LINE, line)
             if match_line:
-                exp_name, train_time, test_error = match_line.groups()
+                exp_name, train_time, test_loss, test_error = match_line.groups()
                 if re.search(self.exp_filter, exp_name):
+                    merge_results(self.test_loss_dict, exp_name, float(test_loss))
                     merge_results(self.test_error_dict, exp_name, float(test_error))
                     merge_results(self.train_time_dict, exp_name, float(train_time))
 
@@ -60,7 +62,12 @@ class FileStat:
         for key, value in self.test_error_dict.items():
             aggr[key] = 100.0 - float(value.min())
         return aggr
-
+        
+    def achieved_loss(self):
+        aggr = {}
+        for key, value in self.test_loss_dict.items():
+            aggr[key] = float(value.min())
+        return aggr
 
 class LogParser:
 
@@ -111,12 +118,18 @@ class LogParser:
                 ary = np.append(ary, fileStat)
                 self.file_stat_dict[fileStat.manual_seed] = ary
 
-    def top_acc_per_seed(self):
+    def best_param_per_seed(self, param = 'test_error'):
         tmp_stats = {}
         for sed, fileStats in self.file_stat_dict.items():
             for fileStat in fileStats:
                 dct = tmp_stats.get(sed, {})
-                merge_dicts(dct, fileStat.top_acc()) 
+                if (param == 'test_error'):
+                    merge_dicts(dct, fileStat.top_acc())
+                elif (param == 'test_loss'):
+                    merge_dicts(dct, fileStat.achieved_loss())
+                else:
+                    raise ValueError(f"Unexpected param name = {param}")
+
                 tmp_stats[sed] = dct
         res_stats = {}
         for sed, dct in tmp_stats.items():
@@ -126,24 +139,48 @@ class LogParser:
             res_stats[sed] = res_dct
         return res_stats
 
+    def param_list_per_opt(self, param = 'test_error'):
+        acc_per_opt_list = {}
+        for _, fileStats in self.file_stat_dict.items():
+            for fileStat in fileStats:
+                params_dict = fileStat.test_error_dict if param == 'test_error' \
+                    else fileStat.test_loss_dict if param == 'test_loss' \
+                    else fileStat.train_time_dict if param == 'train_time' else {}
+                for opt, acc_list in params_dict.items():
+                    ary = acc_per_opt_list.get(opt, [])
+                    ary.append(acc_list)
+                    acc_per_opt_list[opt] = ary
+        acc_per_opt_res = {}
+        for opt, raw_list in acc_per_opt_list.items():
+            test_error_list = np.stack(raw_list, axis=0)
+            ary = np.stack([np.mean(test_error_list, axis=0), np.std(test_error_list, axis=0)])
+            acc_per_opt_res[opt] = ary
+        return acc_per_opt_res
+        
+    def param_stat_per_opt(self, param = 'test_error'):
+        param_per_opt = {}
+        param_per_seed = self.best_param_per_seed(param)
+        for sed, dct in param_per_seed.items():
+            for exp, data in dct.items():
+                merge_results(param_per_opt, exp, data)
+        return {key: (list.mean(), np.std(list)) for key, list in param_per_opt.items()}
+
     def report(self):
-        acc_per_exp = {}
-        acc_per_seed = self.top_acc_per_seed()
+        acc_per_opt = {}
+        acc_per_seed = self.best_param_per_seed(param = 'test_error')
         for sed, dct in acc_per_seed.items():
             valueStr = ""
             for exp, acc in dct.items():
-                ary = acc_per_exp.get(exp, np.array([]))
-                ary = np.append(ary, acc)
-                acc_per_exp[exp] = ary
+                merge_results(acc_per_opt, exp, acc)
                 dta = f"{exp}: {acc:.3f}"
                 valueStr = dta if valueStr == "" else valueStr + ", " + dta
             print(f"Seed: {sed}, {valueStr}")
 
-        valueStr = "; ".join([f"{key}: mean={list.mean():.3f}, std={np.std(list):.3f}" for key, list in acc_per_exp.items()])
+        valueStr = "; ".join([f"{key}: mean={list.mean():.3f}, std={np.std(list):.3f}" for key, list in acc_per_opt.items()])
         print(f"Summary\n{valueStr}")
 
     def compare_two(self, one, two):
-        acc_per_seed = self.top_acc_per_seed()
+        acc_per_seed = self.best_param_per_seed(param = 'test_error')
         hit_one, hit_two = 0, 0
         for _, dct in acc_per_seed.items():
             acc_one, acc_two = .0, .0
@@ -158,15 +195,15 @@ class LogParser:
                 hit_two += 1
         print(f"Comparison {one} vs {two}: {hit_one}/{hit_two}")
 
+if __name__ == "__main__":
+    args = sys.argv
+    if len(args) >= 2:
+        dir_str = args[1]
+    else:
+        dir_str = './'
 
-args = sys.argv
-if len(args) >= 2:
-    dir_str = args[1]
-else:
-    dir_str = './'
-
-parser = LogParser(dir_str)
-parser.parse_logs()
-parser.report()
-parser.compare_two("netline", "lookahead")
-parser.compare_two("netline", "dz")
+    parser = LogParser(dir_str)
+    parser.parse_logs()
+    parser.report()
+    parser.compare_two("netline", "lookahead")
+    parser.compare_two("netline", "dz")
