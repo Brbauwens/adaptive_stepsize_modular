@@ -6,27 +6,22 @@ Two algoritms so-dz and cs-dq are presented. Algorithms decrease the loss faster
 
 ## Experiments
 
-Experiments are organised as presets in experiments_pack2.py. Experiments are designed to run comparing optimisers with the identically initialised nets and in the same epochs/minibatches cycle. Five optimisers are included for comparison: cs-dq(netline), so-dz(dz), lookahead, leap and sgd. There are 16 presaved weights for ResNet which we use for experiments and the manual seed for PyTorch dataloader is similarly fixed in range 0 - 15. Optimisers cs-dq and so-dz have built-in lookahead option and different experiments test the optimisers with lookahead on/off. The following experiments are available:
+Experiments are organised as presets in experiments_serial.py. Experiments are designed to run comparing optimisers with the identically initialised nets and in the same epochs/minibatches cycle. Five optimisers are included for comparison: cs-dq(netline), so-dz(dz), lookahead, leap and sgd. There are 16 presaved weights for ResNet which we use for experiments and the manual seed for PyTorch dataloader is similarly fixed in range 0 - 15. The following experiments are available:
 
-| Experiment Num | Description | Lookahead Option |
-| ---- | --------------------- | --- |
-| 100  | RESNET18/CIFAR10      | on  |
-| 101  | RESNET18/CIFAR10      | off |
-| 110  | RESNET18/CIFAR100     | on  |
-| 111  | RESNET18/CIFAR100     | off |
-| 120  | RESNET34/CIFAR10      | on  |
-| 121  | RESNET34/CIFAR10      | off |
-| 130  | RESNET34/CIFAR100     | on  |
-| 131  | RESNET34/CIFAR100     | off |
-| 140  | RESNET18/SVHN         | on  |
-| 150  | RESNET18/ImageNet100  | off |
-| 151  | RESNET18/TinyImageNet | off |
+| Experiment Num | Description |
+| ---- | --------------------- |
+| 101  | RESNET18/CIFAR10      |
+| 111  | RESNET18/CIFAR100     |
+| 121  | RESNET34/CIFAR10      |
+| 131  | RESNET34/CIFAR100     |
+| 141  | RESNET18/SVHN         |
+| 151  | RESNET18/TinyImageNet |
 
 ### How to run experiment
 To run the experiment, run the following command in your terminal:
 
 ```bash
-python experiments_pack2.py <experiment_num> <job_number> <epochs_number> <optimisers_mask> <manual_seed>
+python experiments_serial.py <experiment_num> <job_number> <epochs_number> <optimisers_mask> <manual_seed>
 ```
 
 #### Parameters
@@ -45,4 +40,11 @@ Example of command to run experiment 100 with sgd excluded:
 
 ```bash
 python experiments_pack2.py 100 146 50 15 0
+```
+
+#### Analysis of output data
+When run, experiments print information to standard output. It is recommended to redirect output to \*.out files in some directory and to use utility log_parser.py to parse information:
+
+```bash
+python log_parser.py <target_directory>
 ```

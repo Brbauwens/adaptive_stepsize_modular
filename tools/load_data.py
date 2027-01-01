@@ -65,6 +65,7 @@ def _load_data(dataset, manual_seed, train_transform=None, test_transform=None, 
         except:
             pass
 
+    NUM_WORKERS=2
     if manual_seed < 0:
         if debug or 'debug' in globals() and debug >= 1:
             DlClass = LimitedDataLoader # Defined below
@@ -75,8 +76,8 @@ def _load_data(dataset, manual_seed, train_transform=None, test_transform=None, 
             DlClass = DataLoader
             train_kwargs, test_kwargs = {'batch_size' : 128, 'shuffle' : True}, {'batch_size' : 1024} 
 
-        train_dl = DlClass(train_dataset, num_workers=2, pin_memory=True, **train_kwargs)
-        test_dl = DlClass(test_dataset, num_workers=2, pin_memory=True, **test_kwargs)
+        train_dl = DlClass(train_dataset, num_workers=NUM_WORKERS, pin_memory=True, persistent_workers=(NUM_WORKERS > 0), **train_kwargs)
+        test_dl = DlClass(test_dataset, num_workers=NUM_WORKERS, pin_memory=True, persistent_workers=(NUM_WORKERS > 0), **test_kwargs)
 
         print(f"training size: {len(train_dataset)} -> {train_dl.batch_size} x {len(train_dl)}      "
             f"validation size: {len(test_dataset)} -> {test_dl.batch_size} x {len(test_dl)}")
@@ -86,10 +87,10 @@ def _load_data(dataset, manual_seed, train_transform=None, test_transform=None, 
         gen = torch.Generator()
         gen.manual_seed(manual_seed)
 
-        train_dl = DataLoader(train_dataset, batch_size=128, shuffle = True, num_workers=2, pin_memory=True,\
-                              worker_init_fn=seed_worker, generator=gen)
-        test_dl = DataLoader(test_dataset, batch_size=1024, shuffle = False, num_workers=2, pin_memory=True,\
-                             worker_init_fn=seed_worker, generator=gen)
+        train_dl = DataLoader(train_dataset, batch_size=128, shuffle = True, num_workers=NUM_WORKERS, pin_memory=True,\
+                              worker_init_fn=seed_worker, generator=gen, persistent_workers=(NUM_WORKERS > 0))
+        test_dl = DataLoader(test_dataset, batch_size=1024, shuffle = False, num_workers=NUM_WORKERS, pin_memory=True,\
+                             worker_init_fn=seed_worker, generator=gen, persistent_workers=(NUM_WORKERS > 0))
 
         print(f"training size: {len(train_dataset)} -> {train_dl.batch_size} x {len(train_dl)}      "
             f"validation size: {len(test_dataset)} -> {test_dl.batch_size} x {len(test_dl)}    "

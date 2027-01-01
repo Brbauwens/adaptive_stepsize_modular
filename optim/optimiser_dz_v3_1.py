@@ -1,6 +1,5 @@
 import torch
 from torch import nn
-from torch.linalg import norm
 import torch.nn.functional as F
 
 import math
@@ -12,7 +11,7 @@ from optim.optimiser import NetOptimizer
 
 #TODO: support multi param_groups in model
 #TODO: support foreach mode
-class NetLine(NetOptimizer):
+class NetDz(NetOptimizer):
     def __init__(
         self,
         model: nn.Module,
@@ -24,7 +23,8 @@ class NetLine(NetOptimizer):
         maximize: bool = False,
         foreach=True,
         lookahead_steps=5,
-        lookahead_alpha=1.0
+        lookahead_alpha=1.0,
+        decoupled_weight_decay=False
     ) -> None:
         if lr1 < 0.0:
             raise ValueError(f"Invalid learning rate: {lr1}")
@@ -45,7 +45,6 @@ class NetLine(NetOptimizer):
         self.do_shorten_lr_for_momentum = True #If momentum > 0, shorten lr by theoretical ratio |g|/|v|
         self.alpha_momentum = 1.0
 
-        self._arctan_coeff = 4.0
         self._one = torch.tensor(1.0).to(meta.device)
         self._eye = torch.eye(meta.output_dim, dtype=torch.float).to(meta.device)
 
@@ -55,7 +54,8 @@ class NetLine(NetOptimizer):
             "weight_decay": weight_decay,
             "maximize": maximize,
             "foreach": foreach,
-            "linearity_coeff": linearity_coeff
+            "linearity_coeff": linearity_coeff,
+            "decoupled_weight_decay": decoupled_weight_decay
         }
         super().__init__(model, defaults, lookahead_steps, lookahead_alpha)
         #if len(self.param_groups) != 1:
@@ -67,32 +67,31 @@ class NetLine(NetOptimizer):
     def _batch_step(self, images, labels, logitsG, eta_target, fixed_step):
         """Perform a single optimization step.
         """
+        meta = self.meta
 
         logits0 = logitsG
-        #uncomment to check
-        #logits0 = self.model.forward(images)
-        #assert torch.allclose(logits0, logitsG, rtol=1e-05, atol=1e-08)
-
         #Small step
         grads_final = self._step1()
 
         #Large step eta calculation
         eta1 = self.param_groups[0]["lr1"]
         pp = F.one_hot(labels, self.meta.output_dim)
-        qq0 = F.softmax(logits0, dim=1)
+        qq0 = F.log_softmax(logits0, dim=1)
         logits1 = self.model.forward(images)
-        qq1 = F.softmax(logits1, dim=1)
-        delta_pq, delta_q1q = pp-qq0, qq1-qq0
-        norm_qq1 = norm(delta_q1q, ord='fro')
+        qq1 = F.log_softmax(logits1, dim=1)
+        delta_pq, delta_q1q = pp-torch.exp(qq0), self.subfromlogs(qq1, qq0) #qq1-qq0
 
         pt_pq_scalar = torch.sum(delta_pq*delta_q1q, dim=1)
         pt_pq_norm = torch.sum(delta_pq*delta_pq, dim=1) ** .5
         pt_q1q_norm = torch.sum(delta_q1q*delta_q1q, dim=1) ** .5
         pt_cos = pt_pq_scalar/(pt_pq_norm*pt_q1q_norm + self.beta_min)
-        pt_mask = torch.where(pt_cos > 0.25, 1.0, 0.0)
-        eta2_raw_nl = torch.sum(pt_mask*pt_pq_norm*pt_q1q_norm*pt_cos)*eta1/(norm_qq1**2 + self.beta_min)
+        pt_mask = torch.where(pt_cos > 1.0/math.sqrt(meta.output_dim-1), 1.0, 0.0)
 
-        eta2_orig_pre = eta2_raw_nl
+        dz = (logits1-logits0)/eta1
+        qqq = pt_mask[:,None,None]*qq0[:,:,None]*(self._eye[None,:,:]-qq0[:,None,:])
+        eta2_raw_y = torch.squeeze(torch.sum(pt_mask[:,None]*delta_pq*dz)/(torch.sum(dz[:,:,None]*qqq*dz[:,None,:]) + self.beta_min))
+
+        eta2_orig_pre = eta2_raw_y
         eta2_orig, eta2_orig_avg = self._calc_eta_averaging(eta2_orig_pre)
         self.alpha_nomomentum = eta_target/(eta2_orig_avg*self.alpha_momentum)
         alpha_full = self.alpha_nomomentum*self.alpha_momentum

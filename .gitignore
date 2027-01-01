@@ -2,5 +2,4 @@
 /.data_experiments
 __pycache__
 /logs
-/exp100.ipynb
-/exp111.ipynb
+/*.ipynb
